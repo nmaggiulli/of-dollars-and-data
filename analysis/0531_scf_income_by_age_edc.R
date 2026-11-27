@@ -72,7 +72,7 @@ prior_year_color <- "#B3B3B3"
 
 ########################## Output paths ############################### #
 
-folder_name <- "xxxx_scf_income_by_age_edc"
+folder_name <- "0531_scf_income_by_age_edc"
 base_path   <- paste0(exportdir, folder_name)
 out_path    <- paste0(base_path, "/", data_year)
 
