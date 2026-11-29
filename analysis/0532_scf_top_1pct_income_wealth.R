@@ -38,6 +38,16 @@ out_path    <- paste0(base_path, "/", data_year)
 dir.create(file.path(paste0(base_path)), showWarnings = FALSE)
 dir.create(file.path(paste0(out_path)), showWarnings = FALSE)
 
+log_path <- paste0(out_path, "/post_numbers_", data_year, ".txt")
+if(file.exists(log_path)){ file.remove(log_path) }
+
+# Print to the console and append to the log file
+log_line <- function(...){
+  txt <- paste0(...)
+  cat(txt, "\n", sep = "")
+  cat(txt, "\n", sep = "", file = log_path, append = TRUE)
+}
+
 ########################## Load data ################################## #
 
 scf_stack_all <- readRDS(paste0(localdir, "0003_scf_stack.Rds"))
@@ -103,8 +113,23 @@ age_dist <- bind_rows(
 # Unrounded shares and sample support behind each bar. Check the small
 # cells (e.g., wealth <35) before quoting them.
 
-cat("\nTop 1% income line:    ", format_as_dollar(inc_top), "\n")
-cat("Top 1% net worth line: ", format_as_dollar(nw_top), "\n\n")
+inc_top_by_imp <- df %>%
+  group_by(hh_id) %>%
+  mutate(imp_num = row_number()) %>%
+  group_by(imp_num) %>%
+  summarise(v = wtd_q(income, wgt, top_prob), .groups = "drop") %>%
+  pull(v)
+
+share_both <- sum(df$wgt[df$income >= inc_top & df$networth >= nw_top]) /
+  sum(df$wgt[df$networth >= nw_top])
+
+log_line("TOP 1% THRESHOLDS (", data_year, " SCF, income for ", income_year, ")")
+log_line("  Top 1% household income line:          ", format_as_dollar(inc_top))
+log_line("  Income line range across implicates:   ",
+         format_as_dollar(min(inc_top_by_imp)), " - ", format_as_dollar(max(inc_top_by_imp)))
+log_line("  Top 1% net worth line:                 ", format_as_dollar(nw_top))
+log_line("  Of top 1% by wealth, share also top 1% by income: ", fmt_pct(share_both, 1))
+log_line("")
 
 print(age_dist %>%
         transmute(Group = set,
