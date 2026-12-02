@@ -31,7 +31,7 @@ wealth_color <- "#E69F00"
 
 ########################## Output paths ############################### #
 
-folder_name <- "0532_scf_top1_income_vs_wealth"
+folder_name <- "0534_scf_top1_income_vs_wealth"
 base_path   <- paste0(exportdir, folder_name)
 out_path    <- paste0(base_path, "/", data_year)
 
