@@ -479,11 +479,12 @@ print(exempt_counts %>%
 line_with_end_labels(
   exempt_counts, "households", "threshold", make_round_count,
   setNames(c(wealth_aqua_line, wealth_dark), levels(exempt_counts$threshold)),
-  paste0("Households Above the New\n",
+  paste0("Total Households Above the Revised\n",
          "Estate Tax Exemption Amounts"),
   "Total U.S. Households",
   "01_households_above_exemption_amounts.jpeg",
-  y_scale = comma)
+  y_scale = comma,
+  note = paste0("Note: Net worth in real ", dollar_year, " dollars."))
 
 # ---- 1c: wealth vs. income overlap (log only) ----------------------- #
 overlap <- df %>%
@@ -572,8 +573,8 @@ plot <- ggplot(mix_tier, aes(x = tier, y = share, fill = component)) +
   theme(legend.title = element_blank(),
         legend.position = "right",
         legend.text = element_text(size = 7)) +
-  ggtitle(paste0("What the Very Top Owns\n",
-                 "Share of Total Assets, ", data_year)) +
+  ggtitle(paste0("Private Businesses Dominate Above $30M\n",
+                 "Share of Total Assets by Tier, ", data_year)) +
   labs(x = NULL, y = "Share of Total Assets")
 
 save_chart(plot, paste0(out_path, "/02_asset_mix_by_tier.jpeg"), src = source_string)
@@ -633,7 +634,8 @@ line_with_end_labels(
   paste0("Wealth at the Top Is Getting Older\n",
          "Share Held by Households ", older_age, "+"),
   paste0("Share of Tier's Wealth Held by ", older_age, "+"),
-  "03_older_share_by_tier.jpeg")
+  "03_older_share_by_tier.jpeg",
+  note = paste0("Note: ", baseline_year, " $30M+ omitted due to small sample size (n < ", min_cell_n, ")."))
 
 # ---- 3b: $30M+ asset mix by age [APPENDIX #2] ----------------------- #
 mix_by_age <- asset_mix(df_year %>%
@@ -690,7 +692,7 @@ if(has_vars(kg_vars)){
   gains_tier <- df_year %>%
     group_by(tier) %>%
     summarise(n_unw = n_distinct(hh_id),
-              Business            = agg_ratio(kgbus,   networth, wgt),
+              `Private business`  = agg_ratio(kgbus,   networth, wgt),
               `Primary residence` = agg_ratio(kghouse, networth, wgt),
               `Other real estate` = agg_ratio(kgore,   networth, wgt),
               `Stocks & funds`    = agg_ratio(kgstmf,  networth, wgt),
@@ -705,7 +707,7 @@ if(has_vars(kg_vars)){
           arrange(desc(tier)) %>%
           transmute(Tier = as.character(tier),
                     n_unw,
-                    Business            = make_pct_labels(Business),
+                    Private_Business    = make_pct_labels(`Private business`),
                     Stocks_Funds        = make_pct_labels(`Stocks & funds`),
                     Other_RE            = make_pct_labels(`Other real estate`),
                     Primary_Residence   = make_pct_labels(`Primary residence`),
@@ -713,7 +715,7 @@ if(has_vars(kg_vars)){
                     Retirement_Accounts = make_pct_labels(ret_share)) %>%
           as.data.frame())
   
-  gain_levels <- c("Business", "Stocks & funds", "Other real estate",
+  gain_levels <- c("Private business", "Stocks & funds", "Other real estate",
                    "Primary residence")
   
   gains_long <- gains_tier %>%
@@ -737,7 +739,7 @@ if(has_vars(kg_vars)){
     theme(legend.title = element_blank(),
           legend.position = "bottom") +
     ggtitle(paste0("How Much Is Untaxed Gains?\n",
-                   "Unrealized Gains / Net Worth")) +
+                   "Unrealized Gains / Net Worth, ", data_year)) +
     labs(x = NULL, y = "Share of Net Worth")
   
   save_chart(plot, paste0(out_path, "/04_unrealized_gains_by_tier.jpeg"), src = source_string)
@@ -777,7 +779,7 @@ if(has_vars(kg_vars)){
     theme(legend.title = element_blank(),
           legend.position = "bottom") +
     ggtitle(paste0("Embedded Gains Stay High Into Retirement\n",
-                   "Unrealized Gains / Net Worth by Age")) +
+                   "Unrealized Gains / Net Worth by Age, ", data_year)) +
     labs(x = "Age of Head of Household", y = "Share of Net Worth")
   
   save_chart(plot, paste0(out_path, "/04_top_tier_gains_by_age.jpeg"), src = source_string)
@@ -918,8 +920,8 @@ if(has_vars(c("charity_500", "charity_amt"))){
     wealth_theme +
     theme(legend.title = element_blank(),
           legend.position = "bottom") +
-    ggtitle(paste0("Giving While Living\n",
-                   "Annual Gifts / Net Worth")) +
+    ggtitle(paste0("Giving While Living Remains Modest\n",
+                   "Annual Charitable Gifts / Net Worth")) +
     labs(x = NULL, y = "Charitable Gifts / Net Worth")
   
   save_chart(plot, paste0(out_path, "/05_giving_share_of_nw.jpeg"), src = source_string_2yr)
@@ -950,6 +952,10 @@ if(has_vars(c("trusts", "has_trust"))){
                     Trusts_Share_NW = make_pct_labels(trust_share, 1)) %>%
           as.data.frame())
   
+  note_trusts <- str_wrap(
+    "Note: The SCF tracks trusts with an equity interest and likely undercounts revocable living trusts.",
+    width = caption_wrap)
+  
   plot <- ggplot(trust_tier, aes(x = group, y = has_trust, fill = period)) +
     geom_bar(stat = "identity", position = position_dodge(width = 0.8),
              width = 0.75) +
@@ -964,7 +970,7 @@ if(has_vars(c("trusts", "has_trust"))){
           legend.position = "bottom") +
     ggtitle(paste0("Trust Adoption Is Rising at the Top\n",
                    "Share of Households with a Trust")) +
-    labs(x = NULL, y = "Share of Households")
+    labs(x = NULL, y = "Share of Households", caption = note_trusts)
   
   save_chart(plot, paste0(out_path, "/05_trusts_by_tier.jpeg"), src = source_string_2yr)
   
@@ -985,8 +991,8 @@ if(has_vars(c("ifinpro", "ifinplan"))){
   
   line_with_end_labels(
     pro_time, "share", "tier", make_pct_labels, tier_colors[pro_tiers_plot],
-    paste0("Who Relies on Professionals?\n",
-           "For Saving/Investing Decisions"),
+    paste0("Who Relies on Professionals\n",
+           "For Saving/Investing Decisions?"),
     "Share of Households",
     "05_uses_professionals_over_time.jpeg")
   
@@ -1031,7 +1037,10 @@ print(exempt_status %>%
                       make_round_count)) %>%
         as.data.frame())
 
-note_near_line <- "Note: 'Near' = within 50% below exemption ($15M-$30M married, $7.5M-$15M single)."
+note_near_line <- str_wrap(paste0(
+  "Note: 'Near' = within 50% below exemption ($15M-$30M married, $7.5M-$15M single), in ",
+  dollar_year, " dollars."),
+  width = caption_wrap)
 
 line_with_end_labels(
   exempt_status %>%
