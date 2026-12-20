@@ -668,8 +668,8 @@ plot <- ggplot(mix_by_age, aes(x = age_group, y = share, fill = component)) +
   theme(legend.title = element_blank(),
         legend.position = "right",
         legend.text = element_text(size = 7)) +
-  ggtitle(paste0("What Will Transfer First\n",
-                 "$30M+ Assets by Age, ", data_year)) +
+  ggtitle(paste0("Older $30M+ Owners Haven't De-Risked\n",
+                 "Share of Total Assets by Age, ", data_year)) +
   labs(x = NULL, y = "Share of Total Assets")
 
 save_chart(plot, paste0(out_path, "/03_30m_asset_mix_by_age.jpeg"), src = source_string)
