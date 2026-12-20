@@ -135,7 +135,7 @@ label_size       <- 3.0
 
 ########################## Output paths ############################### #
 
-folder_name <- "_fl/0022_scf_top_1pct_30m"
+folder_name <- "_fl/0022_wealth_com_scf_30m"
 base_path   <- paste0(exportdir, folder_name)
 out_path    <- paste0(base_path, "/", data_year)
 
